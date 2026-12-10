@@ -1,10 +1,10 @@
 # Dockerfiles
 
-Container images for day-to-day infrastructure work. They start from official Debian images, pin every tool version, and are rebuilt every week so base image security fixes land automatically.
+Container images for day-to-day infrastructure work. They start from official Debian and Ubuntu images, pin every tool version, and are rebuilt every week so base image security fixes land automatically.
 
 | Image | What's inside | Pull |
 |---|---|---|
-| [`ops-toolbox`](ops-toolbox/) | OpenStack CLI (+ Octavia, Heat, Designate), `ceph`/`rbd`/`rados`, `kubectl`, `helm`, `talosctl`, `yq`, `jq` | `ghcr.io/mcrespov/ops-toolbox` |
+| [`ops-toolbox`](ops-toolbox/) | OpenStack 2025.1 CLI (+ Masakari), Ceph Tentacle `ceph`/`rbd`/`rados`, `kubectl`, `helm`, `talosctl`, `yq`, `jq` | `ghcr.io/mcrespov/ops-toolbox` |
 | [`net-debug`](net-debug/) | `iperf3`, `mtr`, `tcpdump`, `ethtool`, `nmap`, `iproute2`, `conntrack`, `nftables`, `socat`, DNS tools | `ghcr.io/mcrespov/net-debug` |
 
 All images are published for `linux/amd64` and `linux/arm64`.
