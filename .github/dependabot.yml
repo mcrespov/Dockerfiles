@@ -5,10 +5,10 @@ updates:
     schedule:
       interval: weekly
     ignore:
-      # ops-toolbox needs Ceph packages, published only for Ubuntu 24.04 (noble).
+      # ops-toolbox needs Ceph packages, published only for Ubuntu 24.04 (noble) LTS.
       # Remove once download.ceph.com/debian-<release> has a newer Ubuntu.
       - dependency-name: ubuntu
-        versions: [">=25"]
+        versions: [">24.04"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
