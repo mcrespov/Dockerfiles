@@ -61,7 +61,7 @@ jobs:
             || { echo "::error::No CHANGELOG entry for ${{ steps.v.outputs.version }}"; exit 1; }
 
       - name: Lint Dockerfile
-        uses: hadolint/hadolint-action@v3.1.0
+        uses: hadolint/hadolint-action@v3.5.0
         with:
           dockerfile: ${{ matrix.image }}/Dockerfile
           failure-threshold: error
