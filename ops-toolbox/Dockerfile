@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # ops-toolbox: CLI tools for OpenStack, Ceph, Kubernetes and Talos operations.
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 ARG TARGETARCH
 # Match the clusters: OpenStack 2025.1 (Epoxy) and Ceph Tentacle
