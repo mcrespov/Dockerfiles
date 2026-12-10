@@ -3,8 +3,13 @@
 One image, based on Ubuntu 24.04, with the command-line tools for operating OpenStack, Ceph, Kubernetes and Talos clusters, so a fresh laptop or jump host needs nothing but Docker.
 
 ```bash
-docker pull ghcr.io/mcrespov/ops-toolbox
+docker pull ghcr.io/mcrespov/ops-toolbox:2025.1        # latest toolbox for OpenStack 2025.1
+docker pull ghcr.io/mcrespov/ops-toolbox:1.0.0-2025.1  # exact version, never changes
 ```
+
+Current version: see [`VERSION`](VERSION) and the [changelog](CHANGELOG.md). Tag scheme: [main README](../README.md#versions-and-tags).
+
+**On your workstation, use it through [distrobox](../docs/distrobox.md)**: your home directory and credentials are shared, so the tools feel installed locally.
 
 ## Tools
 
@@ -50,26 +55,26 @@ docker run --rm -it \
   -v ~/.talos:/home/ops/.talos:ro \
   -v /etc/ceph:/etc/ceph:ro \
   -e OS_CLOUD=mycloud \
-  ghcr.io/mcrespov/ops-toolbox
+  ghcr.io/mcrespov/ops-toolbox:2025.1
 ```
 
 One-off commands:
 
 ```bash
 docker run --rm -v ~/.config/openstack:/home/ops/.config/openstack:ro -e OS_CLOUD=mycloud \
-  ghcr.io/mcrespov/ops-toolbox openstack server list --all-projects
+  ghcr.io/mcrespov/ops-toolbox:2025.1 openstack server list --all-projects
 
 docker run --rm -v ~/.talos:/home/ops/.talos:ro \
-  ghcr.io/mcrespov/ops-toolbox talosctl -n 10.0.0.10 health
+  ghcr.io/mcrespov/ops-toolbox:2025.1 talosctl -n 10.0.0.10 health
 
 docker run --rm -v /etc/ceph:/etc/ceph:ro \
-  ghcr.io/mcrespov/ops-toolbox ceph -s
+  ghcr.io/mcrespov/ops-toolbox:2025.1 ceph -s
 ```
 
 A shell alias keeps it short:
 
 ```bash
-alias ops='docker run --rm -it -v ~/.config/openstack:/home/ops/.config/openstack:ro -v ~/.kube:/home/ops/.kube:ro -v ~/.talos:/home/ops/.talos:ro -v /etc/ceph:/etc/ceph:ro ghcr.io/mcrespov/ops-toolbox'
+alias ops='docker run --rm -it -v ~/.config/openstack:/home/ops/.config/openstack:ro -v ~/.kube:/home/ops/.kube:ro -v ~/.talos:/home/ops/.talos:ro -v /etc/ceph:/etc/ceph:ro ghcr.io/mcrespov/ops-toolbox:2025.1'
 ops kubectl get nodes
 ```
 
