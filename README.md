@@ -4,7 +4,7 @@ Container images for day-to-day infrastructure work. They start from official De
 
 | Image | What's inside | Pull |
 |---|---|---|
-| [`ops-toolbox`](ops-toolbox/) | OpenStack CLI (+ Octavia, Heat, Designate), `ceph`/`rbd`/`rados`, `kubectl`, `helm`, `velero`, `yq`, `jq` | `ghcr.io/mcrespov/ops-toolbox` |
+| [`ops-toolbox`](ops-toolbox/) | OpenStack CLI (+ Octavia, Heat, Designate), `ceph`/`rbd`/`rados`, `kubectl`, `helm`, `talosctl`, `yq`, `jq` | `ghcr.io/mcrespov/ops-toolbox` |
 | [`net-debug`](net-debug/) | `iperf3`, `mtr`, `tcpdump`, `ethtool`, `nmap`, `iproute2`, `conntrack`, `nftables`, `socat`, DNS tools | `ghcr.io/mcrespov/net-debug` |
 
 All images are published for `linux/amd64` and `linux/arm64`.
@@ -19,6 +19,7 @@ Mount your credentials read-only and work from the shell:
 docker run --rm -it \
   -v ~/.config/openstack:/home/ops/.config/openstack:ro \
   -v ~/.kube:/home/ops/.kube:ro \
+  -v ~/.talos:/home/ops/.talos:ro \
   -v /etc/ceph:/etc/ceph:ro \
   -e OS_CLOUD=mycloud \
   ghcr.io/mcrespov/ops-toolbox
