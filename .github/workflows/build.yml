@@ -9,12 +9,12 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # git tag and GitHub release for each new version
   packages: write
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   image:
@@ -23,8 +23,42 @@ jobs:
       fail-fast: false
       matrix:
         image: [ops-toolbox, net-debug]
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Read version
+        id: v
+        run: |
+          set -euo pipefail
+          version=$(tr -d '[:space:]' < "${{ matrix.image }}/VERSION")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid VERSION '$version'"; exit 1; }
+          release=$(sed -nE 's/^ARG OPENSTACK_RELEASE=(.+)$/\1/p' "${{ matrix.image }}/Dockerfile")
+          suffix=${release:+-$release}
+          major=${version%%.*}; minor=${version%.*}
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "exact=$version$suffix" >> "$GITHUB_OUTPUT"
+          echo "major=$major" >> "$GITHUB_OUTPUT"
+          echo "minor=$minor" >> "$GITHUB_OUTPUT"
+          echo "Image ${{ matrix.image }} $version$suffix"
+
+      - name: Require a version bump when the Dockerfile changes
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          base=${{ github.event.pull_request.base.sha }}
+          if git diff --quiet "$base" HEAD -- "${{ matrix.image }}/Dockerfile"; then exit 0; fi
+          old=$(git show "$base:${{ matrix.image }}/VERSION" 2>/dev/null || echo none)
+          if [ "$(tr -d '[:space:]' <<<"$old")" = "${{ steps.v.outputs.version }}" ]; then
+            echo "::error::${{ matrix.image }}/Dockerfile changed but VERSION is still ${{ steps.v.outputs.version }}. Bump it and add a CHANGELOG entry."
+            exit 1
+          fi
+          grep -q "^## \[${{ steps.v.outputs.version }}\]" "${{ matrix.image }}/CHANGELOG.md" \
+            || { echo "::error::No CHANGELOG entry for ${{ steps.v.outputs.version }}"; exit 1; }
 
       - name: Lint Dockerfile
         uses: hadolint/hadolint-action@v3.1.0
@@ -43,16 +77,29 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Is this a new version?
+        id: new
+        if: github.event_name != 'pull_request'
+        run: |
+          if docker buildx imagetools inspect "$IMAGE:${{ steps.v.outputs.exact }}" >/dev/null 2>&1; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "$IMAGE:${{ steps.v.outputs.exact }} already published: rebuilding moving tags only"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "New version: $IMAGE:${{ steps.v.outputs.exact }}"
+          fi
+
       - name: Tags
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=schedule,pattern={{date 'YYYYMMDD'}}
-            type=raw,value={{date 'YYYYMMDD'}},enable={{is_default_branch}}
-            type=sha
+        id: tags
+        run: |
+          set -euo pipefail
+          v="${{ steps.v.outputs.version }}"; r="${{ steps.v.outputs.release }}"
+          tags=()
+          [ "${{ steps.new.outputs.release }}" = "true" ] && tags+=("$IMAGE:${{ steps.v.outputs.exact }}")
+          tags+=("$IMAGE:${{ steps.v.outputs.minor }}" "$IMAGE:${{ steps.v.outputs.major }}" "$IMAGE:latest")
+          [ -n "$r" ] && tags+=("$IMAGE:$r")
+          { echo "list<<EOF"; printf '%s\n' "${tags[@]}"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+          printf 'Tag: %s\n' "${tags[@]}"
 
       - name: Build and push
         uses: docker/build-push-action@v6
@@ -61,7 +108,24 @@ jobs:
           platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
           push: ${{ github.event_name != 'pull_request' }}
           pull: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: ${{ steps.tags.outputs.list }}
+          labels: |
+            org.opencontainers.image.version=${{ steps.v.outputs.exact }}
+            org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+      - name: Git tag and GitHub release
+        if: steps.new.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${{ matrix.image }}-v${{ steps.v.outputs.exact }}"
+          notes=$(awk -v v="${{ steps.v.outputs.version }}" '
+            $0 ~ "^## \\[" v "\\]" {f=1; next}
+            f && /^## \[/ {exit}
+            f {print}' "${{ matrix.image }}/CHANGELOG.md")
+          notes="$notes"$'\n\n'"\`docker pull $IMAGE:${{ steps.v.outputs.exact }}\`"
+          gh release create "$tag" --target "${{ github.sha }}" \
+            --title "${{ matrix.image }} ${{ steps.v.outputs.exact }}" --notes "$notes"
