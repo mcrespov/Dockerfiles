@@ -11,7 +11,7 @@ sudo apt install distrobox        # Debian 12+, Ubuntu 22.04+
 sudo dnf install distrobox        # Fedora
 ```
 
-It works with Docker or Podman; Podman is recommended because it runs rootless.
+It works with Docker or Podman; Podman is recommended because it runs rootless. Tested with distrobox 1.8 and Docker.
 
 ## Create the box
 
@@ -23,6 +23,10 @@ distrobox enter ops
 ```
 
 The first `enter` takes a minute: distrobox adds your user and a few integration packages (such as `sudo`) inside the container. Later starts are instant.
+
+Inside the box you are your host user (same name, uid and home), not the image's `ops` user.
+
+With **Docker** as the backend, the first `enter` also asks you to set a password for your user inside the box; it is only used for `sudo` there. Podman (rootless) skips this. If you have both installed, choose explicitly with `export DBX_CONTAINER_MANAGER=docker` or `podman`.
 
 Inside the box:
 
