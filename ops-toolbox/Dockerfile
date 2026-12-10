@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1
-# ops-toolbox: CLI tools for OpenStack, Ceph and Kubernetes operations.
+# ops-toolbox: CLI tools for OpenStack, Ceph, Kubernetes and Talos operations.
 FROM debian:trixie-slim
 
 ARG TARGETARCH
 ARG KUBECTL_VERSION=v1.37.4
 ARG HELM_VERSION=v4.3.3
-ARG VELERO_VERSION=v1.19.0
 ARG YQ_VERSION=v4.54.3
+ARG TALOSCTL_VERSION=v1.14.8
 ARG OPENSTACKCLIENT_VERSION=10.7.0
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -37,23 +37,22 @@ RUN set -eux; cd /tmp; \
     tar -xzf "$h" "linux-${TARGETARCH}/helm"; \
     install -m 0755 "linux-${TARGETARCH}/helm" /usr/local/bin/helm; \
     \
-    v="velero-${VELERO_VERSION}-linux-${TARGETARCH}"; \
-    curl -fsSLO "https://github.com/vmware-tanzu/velero/releases/download/${VELERO_VERSION}/${v}.tar.gz"; \
-    curl -fsSL "https://github.com/vmware-tanzu/velero/releases/download/${VELERO_VERSION}/CHECKSUM" | grep " ${v}.tar.gz$" | sha256sum -c -; \
-    tar -xzf "${v}.tar.gz" "${v}/velero"; \
-    install -m 0755 "${v}/velero" /usr/local/bin/velero; \
-    \
     y="yq_linux_${TARGETARCH}"; \
     curl -fsSLO "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/${y}"; \
     curl -fsSL "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/checksums-bsd" | grep "(${y}) " | sed -E 's/^SHA256 \(([^)]+)\) = ([0-9a-f]+)$/\2  \1/' | sha256sum -c -; \
     install -m 0755 "$y" /usr/local/bin/yq; \
+    \
+    t="talosctl-linux-${TARGETARCH}"; \
+    curl -fsSLO "https://github.com/siderolabs/talos/releases/download/${TALOSCTL_VERSION}/${t}"; \
+    curl -fsSL "https://github.com/siderolabs/talos/releases/download/${TALOSCTL_VERSION}/sha256sum.txt" | grep " ${t}$" | sha256sum -c -; \
+    install -m 0755 "$t" /usr/local/bin/talosctl; \
     \
     rm -rf /tmp/*
 
 # Shell completion
 RUN kubectl completion bash > /etc/bash_completion.d/kubectl \
  && helm completion bash > /etc/bash_completion.d/helm \
- && velero completion bash > /etc/bash_completion.d/velero \
+ && talosctl completion bash > /etc/bash_completion.d/talosctl \
  && openstack complete > /etc/bash_completion.d/openstack 2>/dev/null || true
 
 RUN useradd --create-home --shell /bin/bash ops
