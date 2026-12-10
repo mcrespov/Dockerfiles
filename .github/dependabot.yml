@@ -4,6 +4,11 @@ updates:
     directories: ["/ops-toolbox", "/net-debug"]
     schedule:
       interval: weekly
+    ignore:
+      # ops-toolbox needs Ceph packages, published only for Ubuntu 24.04 (noble).
+      # Remove once download.ceph.com/debian-<release> has a newer Ubuntu.
+      - dependency-name: ubuntu
+        versions: [">=25"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
