@@ -1,6 +1,6 @@
 # ops-toolbox
 
-One image with the command-line tools for operating OpenStack, Ceph, Kubernetes and Talos clusters, so a fresh laptop or jump host needs nothing but Docker.
+One image, based on Ubuntu 24.04, with the command-line tools for operating OpenStack, Ceph, Kubernetes and Talos clusters, so a fresh laptop or jump host needs nothing but Docker.
 
 ```bash
 docker pull ghcr.io/mcrespov/ops-toolbox
@@ -10,19 +10,23 @@ docker pull ghcr.io/mcrespov/ops-toolbox
 
 | Tool | Version | Source | Used for |
 |---|---|---|---|
-| `openstack` | 10.7.0 | PyPI | OpenStack API: servers, networks, volumes, images, projects |
-| Octavia, Heat, Designate plugins | latest at build | PyPI | `openstack loadbalancer`, `stack` and `zone` / `recordset` commands |
-| `ceph`, `rbd`, `rados` | 18.2 (Reef) | Debian trixie | Cluster status, pools and RBD images |
+| `openstack` | 7.5.1 | PyPI, 2025.1 upper-constraints | OpenStack API: servers, networks, volumes, images, projects |
+| `neutron` | 11.4.1 | PyPI, 2025.1 upper-constraints | Legacy Neutron CLI |
+| Masakari plugin | 8.6.0 | PyPI, 2025.1 upper-constraints | `openstack segment` and `openstack notification` (instance HA) |
+| Barbican plugin | 7.1.0 | PyPI, 2025.1 upper-constraints | `openstack secret` and `openstack secret container` |
+| `ceph`, `rbd`, `rados` | 20.2 (Tentacle) | download.ceph.com | Cluster status, pools and RBD images |
 | `kubectl` | v1.37.4 | dl.k8s.io | Kubernetes API |
 | `helm` | v4.3.3 | get.helm.sh | Kubernetes charts |
 | `talosctl` | v1.14.8 | GitHub releases | Talos Linux nodes: config, upgrades, etcd, logs |
 | `yq` | v4.54.3 | GitHub releases | YAML processing |
-| `jq` | 1.7 | Debian trixie | JSON processing |
-| Basics | | Debian trixie | `git`, `ssh`, `rsync`, `curl`, `dig`, `ping`, `nc`, `vim` |
+| `jq` | 1.7 | Ubuntu 24.04 | JSON processing |
+| Basics | | Ubuntu 24.04 | `git`, `ssh`, `rsync`, `curl`, `dig`, `ping`, `nc`, `vim` |
+
+The OpenStack and Ceph clients follow the clusters they manage: OpenStack **2025.1 (Epoxy)**, installed with that release's [upper-constraints](https://releases.openstack.org/constraints/upper/2025.1), and Ceph **Tentacle**. Change `OPENSTACK_RELEASE` or `CEPH_RELEASE` to build for another release.
 
 Every binary downloaded from upstream is checked against its published SHA-256 checksum during the build. Bash completion is set up for `kubectl`, `helm`, `talosctl` and `openstack`.
 
-The container runs as the non-root user `ops` (home `/home/ops`).
+The container runs as the non-root user `ops`, uid 1000 (home `/home/ops`), so credentials mounted from a uid 1000 host user stay readable.
 
 ## Credentials
 
@@ -74,6 +78,7 @@ ops kubectl get nodes
 Versions are build arguments at the top of the `Dockerfile`:
 
 ```bash
+docker build --build-arg OPENSTACK_RELEASE=2025.2 --build-arg CEPH_RELEASE=squid -t ops-toolbox .
 docker build --build-arg TALOSCTL_VERSION=v1.13.0 --build-arg KUBECTL_VERSION=v1.36.0 -t ops-toolbox .
 ```
 
