@@ -78,6 +78,10 @@ Every new version also gets a git tag (`ops-toolbox-v1.0.0-2025.1`) and a [GitHu
 
 See all published tags on each package page: [ops-toolbox](https://github.com/users/mcrespov/packages/container/package/ops-toolbox), [net-debug](https://github.com/users/mcrespov/packages/container/package/net-debug).
 
+## Branches
+
+`master` is the only long-lived branch and always matches what is published. It is protected: no direct pushes, no force pushes, no deletion. Every change goes through a pull request from a short-lived branch (`feat/…`, `fix/…`, `docs/…`, `chore/…`) and can only be merged once both image builds pass. Merged branches are deleted automatically.
+
 ## Releasing a new version
 
 1. Change the image's `Dockerfile`.
